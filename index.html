@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipForge AI Studio — Clipper Metadata & Hook Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#090d16',
+              card: '#111827',
+              elevated: '#182136',
+              border: '#232f46',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232f46;
+      border-radius: 9999px;
+    }
+    .drop-active {
+      border-color: #6366f1 !important;
+      background-color: rgba(99, 102, 241, 0.12) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-studio-border bg-studio-bg/95 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white truncate">ClipForge AI</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">Studio</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block truncate">Generator Hook Layar, Caption & Tag SEO Otomatis</p>
+        </div>
+      </div>
+
+      <!-- Clickable API Key Status Pill -->
+      <button id="toggleDrawerBtn" type="button" aria-expanded="false"
+              class="inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/50 active:scale-95 transition shrink-0">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="statusLabel">Atur API Key</span>
+        <svg id="drawerChevron" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Collapsible API Key Settings Drawer -->
+    <div id="apiKeyDrawer" class="hidden border-t border-studio-border bg-studio-card/95 backdrop-blur-lg">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false"
+                   placeholder="Tempel Gemini API Key Anda di sini (AIza...)"
+                   class="w-full pl-3.5 pr-12 py-3 rounded-xl bg-studio-bg border border-studio-border text-xs sm:text-sm text-white placeholder-slate-500 font-mono focus:outline-none focus:border-indigo-500" />
+            <button id="toggleKeyVisibilityBtn" type="button" aria-label="Tampilkan atau sembunyikan API Key"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+              <svg id="eyeIconOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eyeIconClosed" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="saveKeyBtn" type="button"
+                    class="flex-1 sm:flex-initial px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95 transition">
+              Simpan Key
+            </button>
+            <button id="clearKeyBtn" type="button"
+                    class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-rose-600/20 text-slate-300 hover:text-rose-300 border border-studio-border active:scale-95 transition">
+              Hapus
+            </button>
+          </div>
+        </div>
+
+        <!-- Concise 4-Step Guide -->
+        <div class="rounded-xl bg-studio-elevated border border-studio-border p-3.5 text-xs text-slate-300">
+          <p class="font-semibold text-indigo-300 mb-1.5">Panduan Singkat Mendapatkan Gemini API Key Gratis (Wajib jika dibuka via ZArchiver):</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-slate-300">
+            <div class="p-2 rounded-lg bg-studio-bg/70 border border-studio-border/60">1. Buka <span class="font-mono text-emerald-300">aistudio.google.com</span></div>
+            <div class="p-2 rounded-lg bg-studio-bg/70 border border-studio-border/60">2. Pilih <strong class="text-white">Get API key</strong></div>
+            <div class="p-2 rounded-lg bg-studio-bg/70 border border-studio-border/60">3. Klik <strong class="text-white">Create API key</strong></div>
+            <div class="p-2 rounded-lg bg-studio-bg/70 border border-studio-border/60">4. Tempel di atas &amp; klik <strong class="text-emerald-400">Simpan Key</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- Top Input & Configuration Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Panel: Video Upload & Moment Notes (5 cols) -->
+      <section class="lg:col-span-5 space-y-5">
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 text-xs font-bold flex items-center justify-center">1</span>
+              <h2 class="font-bold text-sm sm:text-base text-white">Video Klip &amp; Catatan</h2>
+            </div>
+            <button id="removeVideoBtn" type="button" class="hidden text-xs font-semibold text-rose-400 hover:text-rose-300 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 transition">
+              Ganti Video
+            </button>
+          </div>
+
+          <!-- Drag-and-Drop / Tap Upload Zone -->
+          <div id="dropZone" role="button" tabindex="0" aria-label="Unggah video klip MP4, MOV, atau WebM"
+               class="border-2 border-dashed border-studio-border hover:border-indigo-500/70 rounded-xl p-6 text-center cursor-pointer transition-all bg-studio-elevated/40 group">
+            <input id="videoInput" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-400 group-hover:scale-105 transition-transform mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-white mb-1">Tap atau seret video klip ke sini</p>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Format MP4, MOV, WebM.<br/>
+              <span class="text-slate-500">≤ 15 MB: analisis audio + visual; &gt; 15 MB: ekstrak 8 frame otomatis.</span>
+            </p>
+          </div>
+
+          <!-- Inline Video Player Preview -->
+          <div id="videoPreviewBox" class="hidden space-y-3">
+            <div class="relative rounded-xl overflow-hidden bg-black border border-studio-border aspect-[9/16] max-h-[300px] mx-auto flex items-center justify-center">
+              <video id="videoPlayer" controls playsinline class="w-full h-full object-contain"></video>
+            </div>
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-studio-elevated border border-studio-border text-xs">
+              <span id="videoNameBadge" class="font-medium text-slate-200 truncate">clip.mp4</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="videoSizeBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300 font-mono">0 MB</span>
+                <span id="videoModeBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold">Full Audio+Video</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Moment Notes (Works with or without video) -->
+          <div class="space-y-1.5">
+            <label for="momentNotesInput" class="block text-xs font-semibold text-slate-300">
+              Konteks Tambahan / Catatan Momen <span class="text-slate-500 font-normal">(Bisa diisi tanpa video)</span>
+            </label>
+            <textarea id="momentNotesInput" rows="3"
+                      placeholder="Contoh: Foltyn kaget waktu mobilnya terbang dan meledak di kejaran polisi Vice City GTA 6..."
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-studio-elevated border border-studio-border text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Preset Campaign & Language Settings (7 cols) -->
+      <section class="lg:col-span-7 space-y-5">
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center">2</span>
+            <h2 class="font-bold text-sm sm:text-base text-white">Preset Campaign &amp; Target Audiens</h2>
+          </div>
+
+          <!-- Preset Radio Cards -->
+          <div class="space-y-2.5" role="radiogroup" aria-label="Pilih Preset Campaign">
+            <!-- Foltyn GTA 6 Campaign -->
+            <label class="preset-card block cursor-pointer rounded-xl border border-indigo-500 bg-indigo-500/10 p-3.5 transition">
+              <div class="flex items-start gap-3">
+                <input type="radio" name="campaignPreset" value="foltyn" checked class="mt-1 accent-indigo-500" />
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-white">Foltyn GTA 6 Campaign</span>
+                    <span class="text-[10px] font-extrabold tracking-wider uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">ATURAN KETAT</span>
+                  </div>
+                  <p class="text-xs text-slate-300/90 mt-1 leading-relaxed">
+                    Wajib tag baris-1 (<span class="font-mono text-indigo-300">@klfoltyn</span>, <span class="font-mono text-indigo-300">@realfoltyn</span>, <span class="font-mono text-indigo-300">@FoltynFamily</span>), framing positif penuh hype, cek GTA 6 only, serta pemancing komentar &gt;0,75% ER.
+                  </p>
+                </div>
+              </div>
+            </label>
+
+            <!-- General Viral Clip -->
+            <label class="preset-card block cursor-pointer rounded-xl border border-studio-border bg-studio-elevated/60 hover:border-slate-600 p-3.5 transition">
+              <div class="flex items-start gap-3">
+                <input type="radio" name="campaignPreset" value="general" class="mt-1 accent-indigo-500" />
+                <div class="flex-1 min-w-0">
+                  <span class="text-sm font-bold text-white block">General Viral Clip</span>
+                  <p class="text-xs text-slate-400 mt-0.5">Cocok untuk Podcast bisnis/edukasi, Gaming umum, AI/Tech, dan Konten Motivasi.</p>
+                </div>
+              </div>
+            </label>
+
+            <!-- Custom Campaign Brief -->
+            <label class="preset-card block cursor-pointer rounded-xl border border-studio-border bg-studio-elevated/60 hover:border-slate-600 p-3.5 transition">
+              <div class="flex items-start gap-3">
+                <input type="radio" name="campaignPreset" value="custom" class="mt-1 accent-indigo-500" />
+                <div class="flex-1 min-w-0">
+                  <span class="text-sm font-bold text-white block">Custom Campaign Brief</span>
+                  <p class="text-xs text-slate-400 mt-0.5">Atur sendiri wajib tag baris pertama, hashtag wajib, dan aturan/larangan khusus brief.</p>
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Expandable Custom Brief Inputs -->
+          <div id="customBriefBox" class="hidden space-y-3 p-3.5 rounded-xl bg-studio-elevated border border-studio-border">
+            <p class="text-xs font-semibold text-indigo-300">Wajib Tag Baris Pertama per Platform</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="customTtTag" class="block text-[11px] text-slate-400 mb-1">TikTok</label>
+                <input id="customTtTag" type="text" placeholder="@akun_tiktok"
+                       class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label for="customIgTag" class="block text-[11px] text-slate-400 mb-1">Instagram Reels</label>
+                <input id="customIgTag" type="text" placeholder="@akun_ig"
+                       class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label for="customYtTag" class="block text-[11px] text-slate-400 mb-1">YouTube Shorts</label>
+                <input id="customYtTag" type="text" placeholder="@channel_yt"
+                       class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label for="customHashtagsInput" class="block text-[11px] text-slate-400 mb-1">Hashtag Wajib</label>
+              <input id="customHashtagsInput" type="text" placeholder="Contoh: #sponsor #namabrand"
+                     class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="customRulesInput" class="block text-[11px] text-slate-400 mb-1">Aturan / Larangan Khusus Brief</label>
+              <textarea id="customRulesInput" rows="2" placeholder="Contoh: Wajib arahkan penonton ke link bio, dilarang tampilkan logo kompetitor..."
+                        class="w-full px-3 py-2 rounded-lg bg-studio-bg border border-studio-border text-xs text-white focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+          </div>
+
+          <!-- Target Audience Language Dropdown -->
+          <div class="space-y-1.5">
+            <label for="audienceLangSelect" class="block text-xs font-semibold text-slate-300">Target Bahasa Audiens</label>
+            <div class="relative">
+              <select id="audienceLangSelect"
+                      class="w-full appearance-none px-3.5 py-3 rounded-xl bg-studio-elevated border border-studio-border text-xs sm:text-sm text-white font-medium focus:outline-none focus:border-indigo-500 pr-10">
+                <option value="en" selected>English (US/UK Tier 1 Audience)</option>
+                <option value="id">Bahasa Indonesia (Lokal)</option>
+                <option value="en_id">English Audio + Caption Bahasa Indonesia</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Generate CTA Button -->
+          <button id="generateBtn" type="button"
+                  class="w-full py-3.5 px-5 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 active:scale-[0.99] transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+            </svg>
+            <span id="generateBtnLabel">Generate Judul, Caption &amp; Tag</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Error / Status Alert Box -->
+    <div id="errorAlertBox" class="hidden bg-rose-950/50 border border-rose-500/45 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+      <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <div class="flex-1 min-w-0">
+        <h3 class="text-sm font-bold text-rose-200">Gagal Memproses Video</h3>
+        <p id="errorAlertText" class="text-xs text-rose-300 mt-1 leading-relaxed break-words"></p>
+      </div>
+    </div>
+
+    <!-- Loading Progress Card -->
+    <div id="loadingCard" class="hidden bg-studio-card border border-studio-border rounded-2xl p-8 sm:p-10 text-center space-y-3">
+      <div class="relative w-14 h-14 mx-auto">
+        <div class="absolute inset-0 rounded-full border-4 border-indigo-500/20"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-t-indigo-500 border-r-emerald-400 animate-spin"></div>
+      </div>
+      <h3 id="loadingTitle" class="text-base font-bold text-white">Menganalisis Video &amp; Menyusun Metadata...</h3>
+      <p id="loadingDesc" class="text-xs text-slate-400 max-w-md mx-auto">Menghubungkan ke Gemini 3.5 Flash Lite untuk membuat hook layar, caption unik, dan audit brief.</p>
+    </div>
+
+    <!-- Structured Output Section -->
+    <section id="outputSection" class="hidden space-y-5">
+
+      <!-- Output Header Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-studio-card border border-studio-border rounded-2xl px-4 py-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-xs sm:text-sm font-bold text-white">Hasil Metadata Klip</span>
+          <span id="modelUsedBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-800 text-indigo-300">gemini-3.5-flash-lite</span>
+          <span id="variationPill" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">Variasi #1</span>
+        </div>
+      </div>
+
+      <!-- 1. Audit Kepatuhan Brief -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-sm sm:text-base text-white">Audit Kepatuhan Brief</h3>
+          <span id="auditBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+            Lolos Audit Brief
+          </span>
+        </div>
+        <p id="clipSummaryText" class="text-xs sm:text-sm text-slate-300 bg-studio-elevated p-3.5 rounded-xl border border-studio-border leading-relaxed"></p>
+        <ul id="auditChecklist" class="space-y-1.5 text-xs text-slate-300"></ul>
+      </div>
+
+      <!-- 2. 3 Opsi Judul Hook Layar (CapCut Top Text) -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base text-white">3 Opsi Judul Hook Layar (CapCut Top Text)</h3>
+          <p class="text-[11px] text-slate-400">Pasang di atas video selama 3 detik pertama untuk menghentikan scroll penonton</p>
+        </div>
+        <div id="hooksContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 3. Platform Captions Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Caption TikTok -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-white">Caption TikTok</span>
+              <span id="ttTagBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Baris-1 OK</span>
+            </div>
+            <pre id="tiktokCaptionOutput" class="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-studio-elevated p-3 rounded-xl border border-studio-border leading-relaxed select-all"></pre>
+          </div>
+          <button type="button" data-copy-target="tiktokCaptionOutput" data-copy-label="Caption TikTok Tersalin!"
+                  class="copy-btn w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95 transition">
+            Salin Caption TikTok
+          </button>
+        </div>
+
+        <!-- Caption Instagram Reels -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-white">Caption IG Reels</span>
+              <span id="igTagBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Baris-1 OK</span>
+            </div>
+            <pre id="igCaptionOutput" class="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-studio-elevated p-3 rounded-xl border border-studio-border leading-relaxed select-all"></pre>
+          </div>
+          <button type="button" data-copy-target="igCaptionOutput" data-copy-label="Caption IG Reels Tersalin!"
+                  class="copy-btn w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95 transition">
+            Salin Caption IG Reels
+          </button>
+        </div>
+
+        <!-- Judul & Deskripsi YouTube Shorts -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-white">YouTube Shorts</span>
+              <span id="ytTagBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Baris-1 OK</span>
+            </div>
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-semibold text-slate-400">Judul Shorts:</p>
+              <p id="ytTitleOutput" class="text-xs font-bold text-white bg-studio-elevated p-2.5 rounded-lg border border-studio-border select-all"></p>
+              <p class="text-[11px] font-semibold text-slate-400 pt-1">Deskripsi Shorts:</p>
+              <pre id="ytDescOutput" class="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-studio-elevated p-3 rounded-xl border border-studio-border leading-relaxed select-all"></pre>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-copy-target="ytTitleOutput" data-copy-label="Judul YT Shorts Tersalin!"
+                    class="copy-btn py-2.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-studio-border active:scale-95 transition">
+              Salin Judul
+            </button>
+            <button type="button" data-copy-target="ytDescOutput" data-copy-label="Deskripsi YT Shorts Tersalin!"
+                    class="copy-btn py-2.5 px-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white active:scale-95 transition">
+              Salin Deskripsi
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Pinned Comment & SEO Tags -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Pinned Comment -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-sm text-white">Pinned Comment (Engagement &gt;0,75%)</h3>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Sematkan</span>
+            </div>
+            <p id="pinnedCommentOutput" class="text-xs sm:text-sm text-slate-100 bg-studio-elevated p-3.5 rounded-xl border border-studio-border leading-relaxed select-all"></p>
+          </div>
+          <button type="button" data-copy-target="pinnedCommentOutput" data-copy-label="Pinned Comment Tersalin!"
+                  class="copy-btn w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95 transition">
+            Salin Pinned Comment
+          </button>
+        </div>
+
+        <!-- Tags & Hashtags SEO -->
+        <div class="bg-studio-card border border-studio-border rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <h3 class="font-bold text-sm text-white">Tags &amp; Hashtags SEO</h3>
+            <p id="seoTagsOutput" class="text-xs font-mono text-slate-300 bg-studio-elevated p-3.5 rounded-xl border border-studio-border leading-relaxed break-words select-all"></p>
+          </div>
+          <button type="button" data-copy-target="seoTagsOutput" data-copy-label="Tags & Hashtags SEO Tersalin!"
+                  class="copy-btn w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white border border-studio-border active:scale-95 transition">
+            Salin Tags &amp; Hashtags
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Regenerate Anti-Duplicate Button -->
+      <div class="pt-1">
+        <button id="regenerateBtn" type="button"
+                class="w-full py-3.5 px-5 rounded-2xl font-bold text-xs sm:text-sm bg-studio-elevated hover:bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          Buat Variasi Baru (Anti-Duplikat)
+        </button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Toast Feedback -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-2xl border border-emerald-400/30">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+      <span id="toastMessage">Tersalin!</span>
+    </div>
+  </div>
+
+  <script>
+    // 1. Safe Storage Wrapper for Android content:// URIs (ZArchiver)
+    const STORAGE_KEY = 'clipforge_gemini_api_key_v2';
+    let memoryApiKey = '';
+
+    function getStoredApiKey() {
+      try {
+        const val = window.localStorage.getItem(STORAGE_KEY);
+        if (val) {
+          memoryApiKey = val;
+          return val;
+        }
+      } catch (e) {
+        // Fallback gracefully to in-memory storage when localStorage is blocked
+      }
+      return memoryApiKey;
+    }
+
+    function setStoredApiKey(key) {
+      memoryApiKey = key;
+      try {
+        if (key) {
+          window.localStorage.setItem(STORAGE_KEY, key);
+        } else {
+          window.localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (e) {
+        // Ignore SecurityError on restricted Android content:// WebView
+      }
+    }
+
+    // Default empty string for Canvas Preview runtime injection
+    const runtimePreviewApiKey = "";
+
+    // Primary and fallback Gemini models
+    const GEMINI_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash'
+    ];
+
+    const MAX_INLINE_VIDEO_BYTES = 15 * 1024 * 1024; // 15 MB
+
+    const appState = {
+      file: null,
+      objectUrl: null,
+      preset: 'foltyn',
+      variationCount: 0,
+      previousHooks: []
+    };
+
+    // DOM References
+    const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+    const apiKeyDrawer = document.getElementById('apiKeyDrawer');
+    const drawerChevron = document.getElementById('drawerChevron');
+    const statusDot = document.getElementById('statusDot');
+    const statusLabel = document.getElementById('statusLabel');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const toggleKeyVisibilityBtn = document.getElementById('toggleKeyVisibilityBtn');
+    const eyeIconOpen = document.getElementById('eyeIconOpen');
+    const eyeIconClosed = document.getElementById('eyeIconClosed');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const clearKeyBtn = document.getElementById('clearKeyBtn');
+
+    const dropZone = document.getElementById('dropZone');
+    const videoInput = document.getElementById('videoInput');
+    const removeVideoBtn = document.getElementById('removeVideoBtn');
+    const videoPreviewBox = document.getElementById('videoPreviewBox');
+    const videoPlayer = document.getElementById('videoPlayer');
+    const videoNameBadge = document.getElementById('videoNameBadge');
+    const videoSizeBadge = document.getElementById('videoSizeBadge');
+    const videoModeBadge = document.getElementById('videoModeBadge');
+    const momentNotesInput = document.getElementById('momentNotesInput');
+
+    const presetCards = document.querySelectorAll('.preset-card');
+    const presetRadios = document.querySelectorAll('input[name="campaignPreset"]');
+    const customBriefBox = document.getElementById('customBriefBox');
+    const audienceLangSelect = document.getElementById('audienceLangSelect');
+    const generateBtn = document.getElementById('generateBtn');
+    const generateBtnLabel = document.getElementById('generateBtnLabel');
+    const regenerateBtn = document.getElementById('regenerateBtn');
+
+    const errorAlertBox = document.getElementById('errorAlertBox');
+    const errorAlertText = document.getElementById('errorAlertText');
+    const loadingCard = document.getElementById('loadingCard');
+    const loadingTitle = document.getElementById('loadingTitle');
+    const loadingDesc = document.getElementById('loadingDesc');
+    const outputSection = document.getElementById('outputSection');
+    const modelUsedBadge = document.getElementById('modelUsedBadge');
+    const variationPill = document.getElementById('variationPill');
+
+    // Sync API Key Header Badge
+    function refreshApiKeyStatus() {
+      const saved = getStoredApiKey();
+      if (saved) {
+        apiKeyInput.value = saved;
+        toggleDrawerBtn.className = 'inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60 active:scale-95 transition shrink-0';
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        statusLabel.textContent = 'API Key Terpasang';
+      } else {
+        toggleDrawerBtn.className = 'inline-flex items-center gap-2 text-xs font-semibold px-3.5 py-2 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/50 active:scale-95 transition shrink-0';
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        statusLabel.textContent = 'Atur API Key';
+      }
+    }
+
+    refreshApiKeyStatus();
+
+    // Auto-open API Key drawer if opened via local file/ZArchiver without a saved key
+    if ((window.location.protocol === 'file:' || window.location.protocol === 'content:') && !getStoredApiKey()) {
+      apiKeyDrawer.classList.remove('hidden');
+      drawerChevron.style.transform = 'rotate(180deg)';
+      toggleDrawerBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    // Drawer Toggle
+    toggleDrawerBtn.addEventListener('click', () => {
+      const isHidden = apiKeyDrawer.classList.toggle('hidden');
+      drawerChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      toggleDrawerBtn.setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    // Show/Hide Password Eye Toggle
+    toggleKeyVisibilityBtn.addEventListener('click', () => {
+      if (apiKeyInput.type === 'password') {
+        apiKeyInput.type = 'text';
+        eyeIconOpen.classList.add('hidden');
+        eyeIconClosed.classList.remove('hidden');
+      } else {
+        apiKeyInput.type = 'password';
+        eyeIconOpen.classList.remove('hidden');
+        eyeIconClosed.classList.add('hidden');
+      }
+    });
+
+    saveKeyBtn.addEventListener('click', () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) {
+        showToast('Masukkan API Key terlebih dahulu');
+        return;
+      }
+      setStoredApiKey(val);
+      refreshApiKeyStatus();
+      apiKeyDrawer.classList.add('hidden');
+      drawerChevron.style.transform = 'rotate(0deg)';
+      toggleDrawerBtn.setAttribute('aria-expanded', 'false');
+      hideError();
+      showToast('API Key Tersimpan!');
+    });
+
+    clearKeyBtn.addEventListener('click', () => {
+      apiKeyInput.value = '';
+      setStoredApiKey('');
+      refreshApiKeyStatus();
+      showToast('API Key Dihapus');
+    });
+
+    // Toast Helper
+    let toastTimeout = null;
+    function showToast(msg = 'Tersalin!') {
+      const box = document.getElementById('toastBox');
+      const textEl = document.getElementById('toastMessage');
+      textEl.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-3');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-3');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // Android WebView-Safe Clipboard Copy Helper
+    function copyToClipboard(text, toastMsg = 'Tersalin!') {
+      if (!text) return;
+
+      const legacyCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        try {
+          document.execCommand('copy');
+          showToast(toastMsg);
+        } catch (err) {
+          showToast('Tahan teks untuk menyalin manual');
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(toastMsg))
+          .catch(() => legacyCopy());
+      } else {
+        legacyCopy();
+      }
+    }
+
+    // Bind Static Copy Buttons
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.copyTarget;
+        const label = btn.dataset.copyLabel || 'Tersalin!';
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          copyToClipboard(targetEl.textContent.trim(), label);
+        }
+      });
+    });
+
+    // Video Upload & Preview Handling
+    function formatMB(bytes) {
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function loadVideoFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('video/')) {
+        showError('Format file tidak valid. Pilih file video MP4, MOV, atau WebM.');
+        return;
+      }
+
+      hideError();
+      appState.file = file;
+      appState.variationCount = 0;
+      appState.previousHooks = [];
+
+      if (appState.objectUrl) {
+        URL.revokeObjectURL(appState.objectUrl);
+      }
+      appState.objectUrl = URL.createObjectURL(file);
+      videoPlayer.src = appState.objectUrl;
+      videoNameBadge.textContent = file.name;
+      videoSizeBadge.textContent = formatMB(file.size);
+
+      if (file.size <= MAX_INLINE_VIDEO_BYTES) {
+        videoModeBadge.className = 'px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-semibold';
+        videoModeBadge.textContent = 'Full Audio + Visual';
+      } else {
+        videoModeBadge.className = 'px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-semibold';
+        videoModeBadge.textContent = 'Ekstrak 8 Frame';
+      }
+
+      dropZone.classList.add('hidden');
+      videoPreviewBox.classList.remove('hidden');
+      removeVideoBtn.classList.remove('hidden');
+    }
+
+    dropZone.addEventListener('click', () => videoInput.click());
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        videoInput.click();
+      }
+    });
+
+    videoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        loadVideoFile(e.target.files[0]);
+      }
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drop-active');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drop-active');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        loadVideoFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    removeVideoBtn.addEventListener('click', () => {
+      appState.file = null;
+      if (appState.objectUrl) {
+        URL.revokeObjectURL(appState.objectUrl);
+        appState.objectUrl = null;
+      }
+      videoPlayer.removeAttribute('src');
+      videoInput.value = '';
+      videoPreviewBox.classList.add('hidden');
+      removeVideoBtn.classList.add('hidden');
+      dropZone.classList.remove('hidden');
+    });
+
+    // Preset Radio Card Selection
+    presetRadios.forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        appState.preset = e.target.value;
+        presetCards.forEach((card) => {
+          const input = card.querySelector('input[type="radio"]');
+          if (input && input.checked) {
+            card.classList.add('border-indigo-500', 'bg-indigo-500/10');
+            card.classList.remove('border-studio-border', 'bg-studio-elevated/60');
+          } else {
+            card.classList.remove('border-indigo-500', 'bg-indigo-500/10');
+            card.classList.add('border-studio-border', 'bg-studio-elevated/60');
+          }
+        });
+
+        if (appState.preset === 'custom') {
+          customBriefBox.classList.remove('hidden');
+        } else {
+          customBriefBox.classList.add('hidden');
+        }
+      });
+    });
+
+    // File <= 15 MB to Base64
+    function encodeFileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('Gagal membaca file video dari penyimpanan HP.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // File > 15 MB to 8 Key JPEG Frames via Canvas
+    function extractEightKeyFrames(file) {
+      return new Promise((resolve, reject) => {
+        const vid = document.createElement('video');
+        vid.preload = 'metadata';
+        vid.muted = true;
+        vid.playsInline = true;
+        const url = URL.createObjectURL(file);
+        vid.src = url;
+
+        vid.onloadedmetadata = async () => {
+          const duration = vid.duration || 10;
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+
+          const maxDim = 640;
+          let w = vid.videoWidth || 360;
+          let h = vid.videoHeight || 640;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h / w) * maxDim);
+              w = maxDim;
+            } else {
+              w = Math.round((w / h) * maxDim);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+
+          const frames = [];
+          const step = duration / 9;
+
+          try {
+            for (let i = 1; i <= 8; i++) {
+              const seekTime = Math.min(step * i, Math.max(0, duration - 0.1));
+              await new Promise((res) => {
+                const handler = () => {
+                  vid.removeEventListener('seeked', handler);
+                  ctx.drawImage(vid, 0, 0, w, h);
+                  frames.push(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
+                  res();
+                };
+                vid.addEventListener('seeked', handler);
+                vid.currentTime = seekTime;
+              });
+            }
+            URL.revokeObjectURL(url);
+            resolve(frames);
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            reject(new Error('Gagal mengekstrak 8 frame gambar dari video.'));
+          }
+        };
+
+        vid.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Format video tidak didukung oleh pemutar browser perangkat.'));
+        };
+      });
+    }
+
+    // Build Gemini Prompt & Rules
+    function createGeminiPrompt(isVariation) {
+      const lang = audienceLangSelect.value;
+      const notes = momentNotesInput.value.trim();
+
+      let languageDirective = '';
+      if (lang === 'en') {
+        languageDirective = 'Write ALL screen_hooks, tiktok_caption, ig_caption, yt_title, yt_description, pinned_comment, and seo_tags in natural, viral American English (US/UK Tier 1 audience). Write clip_summary and audit_checklist in clear Bahasa Indonesia.';
+      } else if (lang === 'en_id') {
+        languageDirective = 'Analyze the English audio/visuals accurately, and write ALL screen_hooks, captions, yt_title, yt_description, pinned_comment, clip_summary, and audit_checklist in natural, viral Bahasa Indonesia.';
+      } else {
+        languageDirective = 'Write ALL fields in natural, high-retention Bahasa Indonesia.';
+      }
+
+      let presetDirective = '';
+      if (appState.preset === 'foltyn') {
+        presetDirective = `
+PRESET: FOLTYN GTA 6 CAMPAIGN (STRICT BRIEF RULES):
+1. Mandatory First-Line Tags:
+   - tiktok_caption MUST start on line 1 with "@klfoltyn " followed immediately by the caption text.
+   - ig_caption MUST start on line 1 with "@realfoltyn " followed immediately by the caption text.
+   - yt_description MUST start on line 1 with "@FoltynFamily " followed immediately by the description text.
+2. Zero Negativity: Maintain 100% positive, excited, hyped framing toward Foltyn. Never insult or criticize Foltyn.
+3. GTA 6 Only: Verify the clip/notes are about GTA 6. If GTA 5 is detected or mentioned, set audit_passed = false and warn clearly in audit_checklist.
+4. Engagement > 0.75% ER: Include strong, natural discussion questions in every caption and the pinned_comment.
+5. Compliance Reminders: Always include clear reminders in audit_checklist to blur prohibited external sponsor/gambling logos (Stake, Rainbet, Kalshi), censor cursing/profanity, and avoid Story Share or Collab Posts.`;
+      } else if (appState.preset === 'custom') {
+        const ttTag = document.getElementById('customTtTag').value.trim();
+        const igTag = document.getElementById('customIgTag').value.trim();
+        const ytTag = document.getElementById('customYtTag').value.trim();
+        const reqTags = document.getElementById('customHashtagsInput').value.trim();
+        const customRules = document.getElementById('customRulesInput').value.trim();
+
+        presetDirective = `
+PRESET: CUSTOM CAMPAIGN BRIEF:
+- TikTok line-1 tag: ${ttTag ? `MUST start line 1 with "${ttTag} "` : 'None specified'}
+- Instagram Reels line-1 tag: ${igTag ? `MUST start line 1 with "${igTag} "` : 'None specified'}
+- YouTube Shorts line-1 tag: ${ytTag ? `MUST start line 1 with "${ytTag} "` : 'None specified'}
+- Required Hashtags: ${reqTags || 'Use relevant niche hashtags'}
+- Custom Brief Rules: ${customRules || 'Keep content brand-safe and high retention.'}`;
+      } else {
+        presetDirective = `
+PRESET: GENERAL VIRAL CLIP:
+- Focus on strong 3-second curiosity hooks, storytelling captions, and high-engagement comment prompts for Podcasts, Gaming, Education, or Motivation.`;
+      }
+
+      const antiDupDirective = isVariation && appState.previousHooks.length > 0
+        ? `\nANTI-DUPLICATE VARIATION #${appState.variationCount + 1}: Generate completely fresh wording, angles, and questions. Do NOT reuse or reword these previous hooks: ${JSON.stringify(appState.previousHooks)}.`
+        : '';
+
+      const systemInstruction = `You are an expert short-form content strategist for TikTok, Instagram Reels, and YouTube Shorts.
+${languageDirective}
+${presetDirective}
+${antiDupDirective}
+Return ONLY valid JSON matching the exact schema.`;
+
+      const userText = notes
+        ? `Generate viral clipper metadata for this clip. Moment notes: "${notes}"`
+        : `Analyze this uploaded video clip and generate viral clipper metadata.`;
+
+      return { systemInstruction, userText };
+    }
+
+    // Call Gemini REST API with Model Fallback Loop & Exponential Backoff
+    async function requestGeminiWithFallback(payload, apiKey) {
+      let lastError = null;
+
+      for (const modelName of GEMINI_MODELS) {
+        loadingDesc.textContent = `Menghubungkan ke ${modelName}...`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        let backoffDelay = 1000;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+              const json = await response.json();
+              return { json, modelUsed: modelName };
+            }
+
+            const errBody = await response.json().catch(() => ({}));
+            const errMsg = errBody?.error?.message || `HTTP ${response.status}`;
+
+            // If 404 or model unavailable/not supported, break retry loop immediately to try next fallback model
+            if (
+              response.status === 404 ||
+              errMsg.toLowerCase().includes('no longer available') ||
+              errMsg.toLowerCase().includes('not found') ||
+              errMsg.toLowerCase().includes('not supported')
+            ) {
+              lastError = new Error(errMsg);
+              break;
+            }
+
+            // If 429 or 5xx transient error, backoff and retry
+            if (response.status === 429 || response.status >= 500) {
+              lastError = new Error(errMsg);
+              await new Promise((r) => setTimeout(r, backoffDelay));
+              backoffDelay *= 2;
+              continue;
+            }
+
+            // Other client errors (e.g., invalid API key 400/403)
+            throw new Error(errMsg);
+          } catch (err) {
+            lastError = err;
+            const lower = (err.message || '').toLowerCase();
+            if (lower.includes('api key not valid') || lower.includes('permission denied') || lower.includes('api_key_invalid')) {
+              throw err;
+            }
+          }
+        }
+      }
+
+      throw lastError || new Error('Semua model Gemini gagal merespons. Periksa koneksi internet dan API Key Anda.');
+    }
+
+    // Main Generate Execution
+    async function handleGenerate(isVariation = false) {
+      hideError();
+
+      const activeKey = apiKeyInput.value.trim() || getStoredApiKey() || runtimePreviewApiKey;
+      const isLocalAndroid = window.location.protocol === 'file:' || window.location.protocol === 'content:';
+
+      if (!activeKey && isLocalAndroid) {
+        apiKeyDrawer.classList.remove('hidden');
+        drawerChevron.style.transform = 'rotate(180deg)';
+        showError('API Key belum diisi. Tempel Gemini API Key gratis dari aistudio.google.com pada kolom di bagian atas lalu klik Simpan Key.');
+        return;
+      }
+
+      if (!appState.file && !momentNotesInput.value.trim()) {
+        showError('Unggah video klip terlebih dahulu atau isi kolom Konteks Tambahan / Catatan Momen.');
+        return;
+      }
+
+      if (apiKeyInput.value.trim() && apiKeyInput.value.trim() !== getStoredApiKey()) {
+        setStoredApiKey(apiKeyInput.value.trim());
+        refreshApiKeyStatus();
+      }
+
+      setLoading(true);
+
+      try {
+        const contentParts = [];
+
+        if (appState.file) {
+          if (appState.file.size <= MAX_INLINE_VIDEO_BYTES) {
+            loadingTitle.textContent = 'Mengonversi & Memindai Video (≤ 15 MB)...';
+            const b64Video = await encodeFileToBase64(appState.file);
+            contentParts.push({
+              inlineData: {
+                mimeType: appState.file.type || 'video/mp4',
+                data: b64Video
+              }
+            });
+          } else {
+            loadingTitle.textContent = 'Mengekstrak 8 Frame Kunci dari Video Besar...';
+            const frames = await extractEightKeyFrames(appState.file);
+            frames.forEach((frameB64) => {
+              contentParts.push({
+                inlineData: {
+                  mimeType: 'image/jpeg',
+                  data: frameB64
+                }
+              });
+            });
+          }
+        }
+
+        const { systemInstruction, userText } = createGeminiPrompt(isVariation);
+        contentParts.push({ text: userText });
+
+        loadingTitle.textContent = 'Menyusun Hook Layar, Caption & Tag SEO...';
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: contentParts
+            }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                clip_summary: { type: 'STRING' },
+                audit_passed: { type: 'BOOLEAN' },
+                audit_checklist: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING' }
+                },
+                screen_hooks: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING' }
+                },
+                tiktok_caption: { type: 'STRING' },
+                ig_caption: { type: 'STRING' },
+                yt_title: { type: 'STRING' },
+                yt_description: { type: 'STRING' },
+                pinned_comment: { type: 'STRING' },
+                seo_tags: { type: 'STRING' }
+              },
+              required: [
+                'clip_summary',
+                'audit_passed',
+                'audit_checklist',
+                'screen_hooks',
+                'tiktok_caption',
+                'ig_caption',
+                'yt_title',
+                'yt_description',
+                'pinned_comment',
+                'seo_tags'
+              ]
+            }
+          }
+        };
+
+        const { json, modelUsed } = await requestGeminiWithFallback(payload, activeKey);
+        const textOutput = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (!textOutput) {
+          throw new Error('Respons AI kosong atau terblokir filter keamanan.');
+        }
+
+        const parsed = JSON.parse(textOutput);
+        enforceMandatoryLineOneTags(parsed);
+
+        appState.variationCount += 1;
+        if (Array.isArray(parsed.screen_hooks)) {
+          appState.previousHooks.push(...parsed.screen_hooks);
+        }
+
+        renderOutputs(parsed, modelUsed);
+      } catch (err) {
+        const msg = err.message || 'Terjadi kesalahan saat memproses permintaan.';
+        if (msg.toLowerCase().includes('permission denied') || msg.toLowerCase().includes('api key')) {
+          apiKeyDrawer.classList.remove('hidden');
+          drawerChevron.style.transform = 'rotate(180deg)';
+        }
+        showError(msg);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Client-side Guarantee for Mandatory Line-1 Tags
+    function enforceMandatoryLineOneTags(data) {
+      let reqTt = '';
+      let reqIg = '';
+      let reqYt = '';
+
+      if (appState.preset === 'foltyn') {
+        reqTt = '@klfoltyn';
+        reqIg = '@realfoltyn';
+        reqYt = '@FoltynFamily';
+      } else if (appState.preset === 'custom') {
+        reqTt = document.getElementById('customTtTag').value.trim();
+        reqIg = document.getElementById('customIgTag').value.trim();
+        reqYt = document.getElementById('customYtTag').value.trim();
+      }
+
+      if (reqTt && data.tiktok_caption && !data.tiktok_caption.trim().toLowerCase().startsWith(reqTt.toLowerCase())) {
+        data.tiktok_caption = `${reqTt} ${data.tiktok_caption.trim()}`;
+      }
+      if (reqIg && data.ig_caption && !data.ig_caption.trim().toLowerCase().startsWith(reqIg.toLowerCase())) {
+        data.ig_caption = `${reqIg} ${data.ig_caption.trim()}`;
+      }
+      if (reqYt && data.yt_description && !data.yt_description.trim().toLowerCase().startsWith(reqYt.toLowerCase())) {
+        data.yt_description = `${reqYt} ${data.yt_description.trim()}`;
+      }
+    }
+
+    // Render Output Cards
+    function renderOutputs(data, modelUsed) {
+      outputSection.classList.remove('hidden');
+      modelUsedBadge.textContent = modelUsed;
+      variationPill.textContent = `Variasi #${appState.variationCount}`;
+
+      // 1. Audit Brief
+      const auditBadge = document.getElementById('auditBadge');
+      if (data.audit_passed) {
+        auditBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+        auditBadge.textContent = 'Lolos Audit Brief';
+      } else {
+        auditBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35';
+        auditBadge.textContent = 'Perlu Cek Manual';
+      }
+
+      document.getElementById('clipSummaryText').textContent = data.clip_summary || '-';
+
+      const auditList = document.getElementById('auditChecklist');
+      auditList.innerHTML = '';
+      (data.audit_checklist || []).forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2 bg-studio-elevated/60 px-3 py-2 rounded-lg border border-studio-border';
+        li.innerHTML = `<span class="text-emerald-400 font-bold">•</span><span>${escapeHtml(item)}</span>`;
+        auditList.appendChild(li);
+      });
+
+      // 2. 3 Opsi Judul Hook Layar
+      const hooksContainer = document.getElementById('hooksContainer');
+      hooksContainer.innerHTML = '';
+      (data.screen_hooks || []).slice(0, 3).forEach((hook, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-3.5 rounded-xl bg-studio-elevated border border-studio-border';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="font-extrabold text-xs sm:text-sm text-white uppercase tracking-wide break-words">${escapeHtml(hook)}</span>
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white border border-studio-border active:scale-95 transition shrink-0';
+        btn.textContent = 'Salin';
+        btn.addEventListener('click', () => copyToClipboard(hook, `Hook #${idx + 1} Tersalin!`));
+        row.appendChild(btn);
+        hooksContainer.appendChild(row);
+      });
+
+      // 3. Platform Captions
+      document.getElementById('tiktokCaptionOutput').textContent = data.tiktok_caption || '';
+      document.getElementById('igCaptionOutput').textContent = data.ig_caption || '';
+      document.getElementById('ytTitleOutput').textContent = data.yt_title || '';
+      document.getElementById('ytDescOutput').textContent = data.yt_description || '';
+
+      // 4. Pinned Comment & SEO Tags
+      document.getElementById('pinnedCommentOutput').textContent = data.pinned_comment || '';
+      document.getElementById('seoTagsOutput').textContent = data.seo_tags || '';
+
+      outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setLoading(isLoading) {
+      generateBtn.disabled = isLoading;
+      regenerateBtn.disabled = isLoading;
+      if (isLoading) {
+        outputSection.classList.add('hidden');
+        loadingCard.classList.remove('hidden');
+        generateBtnLabel.textContent = 'Sedang Memproses...';
+      } else {
+        loadingCard.classList.add('hidden');
+        generateBtnLabel.textContent = 'Generate Judul, Caption & Tag';
+      }
+    }
+
+    function showError(msg) {
+      errorAlertText.textContent = msg;
+      errorAlertBox.classList.remove('hidden');
+      errorAlertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function hideError() {
+      errorAlertBox.classList.add('hidden');
+    }
+
+    generateBtn.addEventListener('click', () => handleGenerate(false));
+    regenerateBtn.addEventListener('click', () => handleGenerate(true));
+  </script>
+</body>
+</html>
